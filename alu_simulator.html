@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visual ALU Simulator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        .flag-active {
+            color: #34d399; /* emerald-400 */
+            text-shadow: 0 0 12px rgba(52, 211, 153, 0.5);
+            font-weight: 700;
+            box-shadow: inset 0 0 10px rgba(52, 211, 153, 0.1);
+            border-color: rgba(52, 211, 153, 0.4) !important;
+            background-color: rgba(52, 211, 153, 0.05);
+        }
+        .flag-inactive {
+            color: #475569; /* slate-600 */
+            font-weight: 400;
+            border-color: #1e293b; /* slate-800 */
+        }
+        /* Hide scrollbar just in case */
+        body { overflow-x: hidden; }
+        
+        select {
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 0.5rem center;
+            background-repeat: no-repeat;
+            background-size: 1.5em 1.5em;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-200 min-h-screen flex items-center justify-center p-4">
+
+<div class="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl shadow-[0_0_40px_rgba(0,0,0,0.4)] flex flex-col overflow-hidden">
+    <!-- Header -->
+    <div class="bg-slate-800/40 p-5 border-b border-slate-700/50">
+        <div class="flex items-center justify-center gap-2">
+            <svg class="w-6 h-6 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"></path></svg>
+            <h1 class="text-xl font-bold tracking-wide text-slate-100">8-Bit ALU Simulator</h1>
+        </div>
+        <p class="text-center text-xs text-slate-400 mt-1">Interactive Arithmetic Logic Unit</p>
+    </div>
+
+    <!-- Main Content -->
+    <div class="p-6 flex flex-col gap-6">
+        <!-- Inputs Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <!-- Register A -->
+            <div class="flex flex-col gap-1.5 cursor-text group" onclick="document.getElementById('regA').focus()">
+                <label for="regA" class="text-[11px] text-slate-400 font-bold uppercase tracking-wider px-1">Register A</label>
+                <div class="relative">
+                    <span class="absolute left-3 top-[14px] text-slate-500 font-mono text-lg select-none">0x</span>
+                    <input type="text" id="regA" value="0A" maxlength="2" placeholder="00" autocomplete="off" autocorrect="off" class="w-full bg-slate-950/80 border border-slate-700 group-hover:border-slate-600 rounded-xl py-3 pl-10 pr-4 text-xl font-mono text-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all uppercase placeholder-slate-700">
+                </div>
+            </div>
+
+            <!-- Register B -->
+            <div class="flex flex-col gap-1.5 cursor-text group" id="containerRegB" onclick="document.getElementById('regB').focus()">
+                <label for="regB" id="labelRegB" class="text-[11px] text-slate-400 font-bold uppercase tracking-wider px-1 transition-opacity">Register B</label>
+                <div class="relative">
+                    <span class="absolute left-3 top-[14px] text-slate-500 font-mono text-lg select-none">0x</span>
+                    <input type="text" id="regB" value="04" maxlength="2" placeholder="00" autocomplete="off" autocorrect="off" class="w-full bg-slate-950/80 border border-slate-700 group-hover:border-slate-600 rounded-xl py-3 pl-10 pr-4 text-xl font-mono text-white focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all uppercase placeholder-slate-700 disabled:bg-slate-900 disabled:text-slate-600 disabled:cursor-not-allowed">
+                </div>
+            </div>
+        </div>
+
+        <!-- Operation -->
+        <div class="flex flex-col gap-1.5">
+            <label for="operation" class="text-[11px] text-slate-400 font-bold uppercase tracking-wider px-1">Operation</label>
+            <select id="operation" class="w-full bg-slate-950/80 border border-slate-700 rounded-xl p-3.5 text-lg font-semibold text-slate-200 focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all appearance-none cursor-pointer">
+                <option value="ADD">ADD (A + B)</option>
+                <option value="SUB">SUB (A - B)</option>
+                <option value="AND">AND (A & B)</option>
+                <option value="OR">OR (A | B)</option>
+                <option value="XOR">XOR (A ^ B)</option>
+                <option value="NOT">NOT (A)</option>
+            </select>
+        </div>
+
+        <!-- Execute Button -->
+        <button id="execBtn" class="w-full relative overflow-hidden group bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-xl py-4 text-lg shadow-[0_0_15px_rgba(79,70,229,0.3)] hover:shadow-[0_0_25px_rgba(79,70,229,0.5)] transition-all active:scale-[0.98]">
+            <span class="relative z-10 flex items-center justify-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                Execute
+            </span>
+            <div class="absolute inset-0 h-full w-full bg-gradient-to-r from-indigo-600 to-violet-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+        </button>
+
+        <div class="w-full h-px bg-gradient-to-r from-slate-900 via-slate-700 to-slate-900 my-1"></div>
+
+        <!-- Output Display -->
+        <div class="flex flex-col gap-5">
+            <!-- Results -->
+            <div class="bg-slate-950 rounded-xl p-5 border border-slate-700/60 shadow-inner">
+                <div class="text-[11px] text-slate-400 font-bold uppercase tracking-wider mb-3 select-none flex items-center gap-2">
+                    <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
+                    Computation Result
+                </div>
+                <!-- Desktop side-by-side, Mobile stacked -->
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4 sm:gap-0">
+                    <div class="flex flex-col">
+                        <span class="text-xs text-slate-500 font-mono mb-1">HEX</span>
+                        <div class="flex items-end">
+                            <span class="text-lg text-slate-600 font-mono leading-none mr-1">0x</span>
+                            <span id="outHex" class="text-4xl font-mono text-indigo-400 leading-none glow-text">00</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-col sm:text-right">
+                        <span class="text-xs text-slate-500 font-mono mb-1">BINARY</span>
+                        <span id="outBin" class="text-2xl sm:text-2xl font-mono text-emerald-400 tracking-[0.2em] sm:tracking-[0.25em] leading-none mt-1">00000000</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Flags -->
+            <div>
+                <div class="text-[11px] text-slate-400 font-bold uppercase tracking-wider mb-2 px-1 select-none">Status Flags</div>
+                <div class="grid grid-cols-4 gap-3">
+                    <!-- Zero Flag -->
+                    <div id="cardZ" class="bg-slate-950 rounded-xl border p-3 flex flex-col items-center justify-center transition-all duration-300 flag-inactive relative overflow-hidden">
+                        <span class="text-[10px] uppercase font-bold tracking-wider mb-1 z-10">Zero</span>
+                        <span class="text-xs text-slate-500 font-semibold mb-1 absolute top-2 left-2 z-10">ZF</span>
+                        <span id="flagZ" class="text-3xl font-mono z-10 mt-1">0</span>
+                    </div>
+                    <!-- Carry Flag -->
+                    <div id="cardC" class="bg-slate-950 rounded-xl border p-3 flex flex-col items-center justify-center transition-all duration-300 flag-inactive relative overflow-hidden">
+                        <span class="text-[10px] uppercase font-bold tracking-wider mb-1 z-10">Carry</span>
+                        <span class="text-xs text-slate-500 font-semibold mb-1 absolute top-2 left-2 z-10">CF</span>
+                        <span id="flagC" class="text-3xl font-mono z-10 mt-1">0</span>
+                    </div>
+                    <!-- Sign Flag -->
+                    <div id="cardS" class="bg-slate-950 rounded-xl border p-3 flex flex-col items-center justify-center transition-all duration-300 flag-inactive relative overflow-hidden">
+                        <span class="text-[10px] uppercase font-bold tracking-wider mb-1 z-10">Sign</span>
+                        <span class="text-xs text-slate-500 font-semibold mb-1 absolute top-2 left-2 z-10">SF</span>
+                        <span id="flagS" class="text-3xl font-mono z-10 mt-1">0</span>
+                    </div>
+                    <!-- Overflow Flag -->
+                    <div id="cardO" class="bg-slate-950 rounded-xl border p-3 flex flex-col items-center justify-center transition-all duration-300 flag-inactive relative overflow-hidden">
+                        <span class="text-[10px] uppercase font-bold tracking-wider mb-1 z-10">Ovfl</span>
+                        <span class="text-xs text-slate-500 font-semibold mb-1 absolute top-2 left-2 z-10">OF</span>
+                        <span id="flagO" class="text-3xl font-mono z-10 mt-1">0</span>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+</div>
+
+<script>
+    const elRegA = document.getElementById('regA');
+    const elRegB = document.getElementById('regB');
+    const containerRegB = document.getElementById('containerRegB');
+    const elOp = document.getElementById('operation');
+    const elCalc = document.getElementById('execBtn');
+    
+    const outHex = document.getElementById('outHex');
+    const outBin = document.getElementById('outBin');
+    
+    const cardZ = document.getElementById('cardZ');
+    const cardC = document.getElementById('cardC');
+    const cardS = document.getElementById('cardS');
+    const cardO = document.getElementById('cardO');
+    
+    const valZ = document.getElementById('flagZ');
+    const valC = document.getElementById('flagC');
+    const valS = document.getElementById('flagS');
+    const valO = document.getElementById('flagO');
+
+    // Restrict input to Hexadecimal only and maintain max length
+    const enforceHex = (e) => {
+        let val = e.target.value.replace(/[^0-9A-Fa-f]/g, '').toUpperCase();
+        e.target.value = val;
+    };
+    
+    elRegA.addEventListener('input', enforceHex);
+    elRegB.addEventListener('input', enforceHex);
+
+    // Auto calculate on enter key
+    const onEnter = (e) => { if (e.key === 'Enter') elCalc.click(); };
+    elRegA.addEventListener('keyup', onEnter);
+    elRegB.addEventListener('keyup', onEnter);
+
+    // Disable Reg B when NOT is selected
+    elOp.addEventListener('change', (e) => {
+        if (e.target.value === 'NOT') {
+            elRegB.disabled = true;
+            containerRegB.classList.add('opacity-40');
+            elRegB.value = '00';
+        } else {
+            elRegB.disabled = false;
+            containerRegB.classList.remove('opacity-40');
+        }
+        elCalc.click(); // auto calculate on op change
+    });
+
+    // Helper to format binary string with spaces (optional, omitted here for clean 8-bit tracking)
+    // Helper to toggle flag UI
+    const updateFlagUI = (cardEl, valueEl, isSet) => {
+        valueEl.textContent = isSet ? '1' : '0';
+        if (isSet) {
+            cardEl.classList.remove('flag-inactive');
+            cardEl.classList.add('flag-active');
+        } else {
+            cardEl.classList.remove('flag-active');
+            cardEl.classList.add('flag-inactive');
+        }
+    };
+
+    elCalc.addEventListener('click', () => {
+        // Add a slight click effect
+        elCalc.style.transform = 'scale(0.98)';
+        setTimeout(() => elCalc.style.transform = '', 100);
+
+        let aStr = elRegA.value || '00';
+        let bStr = elRegB.value || '00';
+        
+        let a = parseInt(aStr, 16);
+        let b = parseInt(bStr, 16);
+        let op = elOp.value;
+
+        // Visual flash on hex out
+        outHex.classList.remove('text-indigo-400');
+        outHex.classList.add('text-white');
+        setTimeout(() => {
+            outHex.classList.remove('text-white');
+            outHex.classList.add('text-indigo-400');
+        }, 150);
+
+        let result = 0;
+        let c = 0, z = 0, s = 0, o = 0;
+
+        switch(op) {
+            case 'ADD':
+                result = a + b;
+                c = (result > 255) ? 1 : 0;
+                o = ((a ^ result) & (b ^ result) & 0x80) ? 1 : 0;
+                break;
+            case 'SUB':
+                result = a - b;
+                c = (a < b) ? 1 : 0; // Borrow
+                o = ((a ^ b) & (a ^ result) & 0x80) ? 1 : 0;
+                break;
+            case 'AND':
+                result = a & b;
+                c = 0;
+                o = 0;
+                break;
+            case 'OR':
+                result = a | b;
+                c = 0;
+                o = 0;
+                break;
+            case 'XOR':
+                result = a ^ b;
+                c = 0;
+                o = 0;
+                break;
+            case 'NOT':
+                result = (~a);
+                c = 0;
+                o = 0;
+                break;
+        }
+
+        // Mask result to 8 bits exactly
+        result = result & 0xFF;
+
+        // Common flags for 8-bit operations
+        z = (result === 0) ? 1 : 0;
+        s = ((result & 0x80) !== 0) ? 1 : 0;
+
+        // Format and display Output
+        outHex.textContent = result.toString(16).padStart(2, '0').toUpperCase();
+        outBin.textContent = result.toString(2).padStart(8, '0');
+
+        // Apply Flags visually
+        updateFlagUI(cardZ, valZ, z);
+        updateFlagUI(cardC, valC, c);
+        updateFlagUI(cardS, valS, s);
+        updateFlagUI(cardO, valO, o);
+    });
+
+    // Run once on load to populate initial state
+    setTimeout(() => elCalc.click(), 100);
+</script>
+
+</body>
+</html>
